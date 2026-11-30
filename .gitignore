@@ -16,3 +16,9 @@ build/
 
 # Reverse-engineering artifacts (binaries — do not commit)
 /_rev/apk/
+
+# Android signing — NEVER commit keystores or passwords
+*.jks
+*.keystore
+android/key.properties
+android/.signing/
