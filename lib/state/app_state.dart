@@ -1,26 +1,33 @@
 import 'package:flutter/foundation.dart';
 import '../models/plan.dart';
 import '../models/progress_entry.dart';
+import '../models/user_account.dart';
 import '../data/seed_data.dart';
+import '../services/auth_repository.dart';
 import '../services/progress_repository.dart';
 
-/// App-wide state: available plans, workout history, and settings.
+/// App-wide state: auth, plans, workout history, and settings.
 class AppState extends ChangeNotifier {
-  AppState(this._repo);
+  AppState(this._repo, this._auth);
 
   final ProgressRepository _repo;
+  final AuthRepository _auth;
 
   final List<Plan> plans = SeedData.plans;
   List<ProgressEntry> history = [];
   bool onboarded = false;
   bool soundOn = true;
   bool vibrateOn = true;
+  UserAccount? user;
+
+  bool get isLoggedIn => user != null;
 
   Future<void> init() async {
     onboarded = await _repo.getOnboarded();
     soundOn = await _repo.getBool('soundOn', true);
     vibrateOn = await _repo.getBool('vibrateOn', true);
     history = await _repo.loadHistory();
+    user = await _auth.currentUser();
     notifyListeners();
   }
 
@@ -30,6 +37,49 @@ class AppState extends ChangeNotifier {
     notifyListeners();
   }
 
+  // ---- Auth ----
+  Future<AuthResult> signUp(String name, String email, String password) async {
+    final r = await _auth.signUp(name, email, password);
+    if (r.ok) {
+      user = r.user;
+      notifyListeners();
+    }
+    return r;
+  }
+
+  Future<AuthResult> login(String email, String password) async {
+    final r = await _auth.login(email, password);
+    if (r.ok) {
+      user = r.user;
+      notifyListeners();
+    }
+    return r;
+  }
+
+  Future<AuthResult> continueWithGoogle() async {
+    final r = await _auth.continueWithGoogle();
+    if (r.ok) {
+      user = r.user;
+      notifyListeners();
+    }
+    return r;
+  }
+
+  Future<void> logout() async {
+    await _auth.logout();
+    user = null;
+    notifyListeners();
+  }
+
+  Future<void> updateProfile({String? name, int? avatarIndex}) async {
+    final u = user;
+    if (u == null) return;
+    await _auth.updateProfile(u.email, name: name, avatarIndex: avatarIndex);
+    user = u.copyWith(name: name, avatarIndex: avatarIndex);
+    notifyListeners();
+  }
+
+  // ---- Settings ----
   Future<void> setSound(bool v) async {
     soundOn = v;
     await _repo.setBool('soundOn', v);
@@ -42,6 +92,7 @@ class AppState extends ChangeNotifier {
     notifyListeners();
   }
 
+  // ---- Progress ----
   Future<void> recordCompletion(ProgressEntry entry) async {
     history = [entry, ...history];
     await _repo.saveHistory(history);

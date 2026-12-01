@@ -3,7 +3,8 @@ import 'package:provider/provider.dart';
 
 import 'state/app_state.dart';
 import 'theme/app_theme.dart';
-import 'screens/home_screen.dart';
+import 'screens/auth_screen.dart';
+import 'screens/main_shell.dart';
 import 'screens/onboarding_screen.dart';
 
 class HomeWorkoutApp extends StatelessWidget {
@@ -17,8 +18,23 @@ class HomeWorkoutApp extends StatelessWidget {
       theme: AppTheme.light(),
       darkTheme: AppTheme.dark(),
       home: Consumer<AppState>(
-        builder: (_, state, __) =>
-            state.onboarded ? const HomeScreen() : const OnboardingScreen(),
+        builder: (_, state, __) {
+          final Widget screen;
+          if (!state.onboarded) {
+            screen = const OnboardingScreen();
+          } else if (!state.isLoggedIn) {
+            screen = const AuthScreen();
+          } else {
+            screen = const MainShell();
+          }
+          return AnimatedSwitcher(
+            duration: const Duration(milliseconds: 350),
+            child: KeyedSubtree(
+              key: ValueKey(screen.runtimeType),
+              child: screen,
+            ),
+          );
+        },
       ),
     );
   }
