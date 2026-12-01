@@ -1,4 +1,5 @@
 import 'package:flutter/foundation.dart';
+import '../models/fitness_profile.dart';
 import '../models/plan.dart';
 import '../models/progress_entry.dart';
 import '../models/user_account.dart';
@@ -19,8 +20,10 @@ class AppState extends ChangeNotifier {
   bool soundOn = true;
   bool vibrateOn = true;
   UserAccount? user;
+  FitnessProfile? profile;
 
   bool get isLoggedIn => user != null;
+  bool get needsPersonalization => isLoggedIn && !(profile?.completed ?? false);
 
   Future<void> init() async {
     onboarded = await _repo.getOnboarded();
@@ -28,6 +31,20 @@ class AppState extends ChangeNotifier {
     vibrateOn = await _repo.getBool('vibrateOn', true);
     history = await _repo.loadHistory();
     user = await _auth.currentUser();
+    if (user != null) profile = await _auth.getProfile(user!.email);
+    notifyListeners();
+  }
+
+  Future<void> _loadProfile() async {
+    if (user != null) profile = await _auth.getProfile(user!.email);
+  }
+
+  Future<void> saveProfile(FitnessProfile p) async {
+    final u = user;
+    if (u == null) return;
+    await _auth.saveProfile(u.email, p);
+    profile = p;
+    if (p.name.isNotEmpty) user = u.copyWith(name: p.name);
     notifyListeners();
   }
 
@@ -42,6 +59,7 @@ class AppState extends ChangeNotifier {
     final r = await _auth.signUp(name, email, password);
     if (r.ok) {
       user = r.user;
+      await _loadProfile();
       notifyListeners();
     }
     return r;
@@ -51,6 +69,7 @@ class AppState extends ChangeNotifier {
     final r = await _auth.login(email, password);
     if (r.ok) {
       user = r.user;
+      await _loadProfile();
       notifyListeners();
     }
     return r;
@@ -60,6 +79,7 @@ class AppState extends ChangeNotifier {
     final r = await _auth.continueWithGoogle();
     if (r.ok) {
       user = r.user;
+      await _loadProfile();
       notifyListeners();
     }
     return r;
@@ -68,6 +88,7 @@ class AppState extends ChangeNotifier {
   Future<void> logout() async {
     await _auth.logout();
     user = null;
+    profile = null;
     notifyListeners();
   }
 

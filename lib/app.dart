@@ -6,6 +6,7 @@ import 'theme/app_theme.dart';
 import 'screens/auth_screen.dart';
 import 'screens/main_shell.dart';
 import 'screens/onboarding_screen.dart';
+import 'screens/personalization_screen.dart';
 
 class HomeWorkoutApp extends StatelessWidget {
   const HomeWorkoutApp({super.key});
@@ -24,6 +25,8 @@ class HomeWorkoutApp extends StatelessWidget {
             screen = const OnboardingScreen();
           } else if (!state.isLoggedIn) {
             screen = const AuthScreen();
+          } else if (state.needsPersonalization) {
+            screen = const PersonalizationScreen();
           } else {
             screen = const MainShell();
           }

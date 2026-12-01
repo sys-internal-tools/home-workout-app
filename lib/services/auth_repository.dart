@@ -1,5 +1,6 @@
 import 'dart:convert';
 import 'package:shared_preferences/shared_preferences.dart';
+import '../models/fitness_profile.dart';
 import '../models/user_account.dart';
 
 /// Result of an auth attempt.
@@ -99,4 +100,21 @@ class AuthRepository {
         name: rec['name'] as String,
         avatarIndex: (rec['avatarIndex'] as num?)?.toInt() ?? 0,
       );
+
+  // ---- Personalization profile (per account) ----
+  Future<FitnessProfile> getProfile(String email) async {
+    final rec = (await _accounts())[email] as Map<String, dynamic>?;
+    final p = rec?['profile'] as Map<String, dynamic>?;
+    return p == null ? const FitnessProfile() : FitnessProfile.fromMap(p);
+  }
+
+  Future<void> saveProfile(String email, FitnessProfile profile) async {
+    final a = await _accounts();
+    final rec = a[email] as Map<String, dynamic>?;
+    if (rec == null) return;
+    rec['profile'] = profile.toMap();
+    if (profile.name.isNotEmpty) rec['name'] = profile.name; // keep display name in sync
+    a[email] = rec;
+    await _saveAccounts(a);
+  }
 }

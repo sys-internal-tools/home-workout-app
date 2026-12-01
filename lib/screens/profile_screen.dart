@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import '../models/fitness_profile.dart';
 import '../state/app_state.dart';
 
 const List<Color> kAvatarColors = [
@@ -61,9 +62,17 @@ class ProfileScreen extends StatelessWidget {
             ),
           ),
         ),
+        if (state.profile?.completed ?? false) ...[
+          const SizedBox(height: 8),
+          const Padding(
+            padding: EdgeInsets.fromLTRB(4, 12, 4, 4),
+            child: Text('Your plan', style: TextStyle(fontWeight: FontWeight.bold)),
+          ),
+          _PlanSummary(profile: state.profile!),
+        ],
         const SizedBox(height: 8),
         const Padding(
-          padding: EdgeInsets.fromLTRB(4, 16, 4, 4),
+          padding: EdgeInsets.fromLTRB(4, 12, 4, 4),
           child: Text('Settings', style: TextStyle(fontWeight: FontWeight.bold)),
         ),
         SwitchListTile(
@@ -148,5 +157,43 @@ class ProfileScreen extends StatelessWidget {
       ),
     );
     if (ok == true) state.logout();
+  }
+}
+
+class _PlanSummary extends StatelessWidget {
+  const _PlanSummary({required this.profile});
+  final FitnessProfile profile;
+
+  @override
+  Widget build(BuildContext context) {
+    final rows = <(IconData, String, String)>[
+      if (profile.goal.isNotEmpty) (Icons.flag_outlined, 'Goal', profile.goal),
+      (Icons.event_available_outlined, 'Workout days', '${profile.workoutDays.length} / week'),
+      (Icons.monitor_weight_outlined, 'Weight',
+          '${profile.weightKg.round()} → ${profile.targetWeightKg.round()} kg'),
+      (Icons.straighten, 'Height', '${profile.heightCm} cm'),
+      (Icons.bolt_outlined, 'Level', profile.experience),
+      if (profile.focusAreas.isNotEmpty)
+        (Icons.center_focus_strong_outlined, 'Focus', profile.focusAreas.join(', ')),
+    ];
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: 4),
+        child: Column(
+          children: [
+            for (final r in rows)
+              ListTile(
+                dense: true,
+                leading: Icon(r.$1),
+                title: Text(r.$2),
+                trailing: ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 170),
+                  child: Text(r.$3, textAlign: TextAlign.end, overflow: TextOverflow.ellipsis),
+                ),
+              ),
+          ],
+        ),
+      ),
+    );
   }
 }
