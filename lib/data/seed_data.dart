@@ -1,10 +1,7 @@
 import '../models/exercise.dart';
 import '../models/workout_day.dart';
-import '../models/plan.dart';
 
-/// Original seed content for the MVP. Exercise names are generic/common; the
-/// plan compositions here are our own. Replace Exercise.animationAsset values
-/// with your own media when ready.
+/// Original seed content. Exercise names are generic; plan compositions are ours.
 class SeedData {
   // ---- Exercise library ----
   static const marchInPlace = Exercise(
@@ -13,7 +10,7 @@ class SeedData {
   );
   static const jumpingJacks = Exercise(
     id: 'jumping_jacks', name: 'Jumping Jacks', measure: MeasureType.time, muscleGroup: 'Cardio',
-    instructions: ['Feet together, arms at your sides.', 'Jump feet wide while raising arms overhead.', 'Jump back to start. Keep a steady rhythm.'],
+    instructions: ['Feet together, arms at your sides.', 'Jump feet wide while raising arms overhead.', 'Jump back to start.'],
   );
   static const highKnees = Exercise(
     id: 'high_knees', name: 'High Knees', measure: MeasureType.time, muscleGroup: 'Cardio',
@@ -68,69 +65,43 @@ class SeedData {
     instructions: ['Hinge at your hips and reach toward your toes.', 'Keep a slight bend in your knees.'],
   );
 
-  // ---- Plans ----
-  static const List<Plan> plans = [
-    Plan(
-      id: 'beginner_full_body',
-      title: 'Beginner Full Body',
-      subtitle: '3 days · no equipment',
-      days: [
-        const WorkoutDay(
-          id: 'bfb_d1', title: 'Day 1 · Full Body', level: Level.beginner, bodyFocus: 'Full body',
-          blocks: [
-            Block(exercise: marchInPlace, value: 30, restSec: 10),
-            Block(exercise: jumpingJacks, value: 30, restSec: 15),
-            Block(exercise: squats, value: 12, restSec: 20),
-            Block(exercise: kneePushUps, value: 8, restSec: 20),
-            Block(exercise: gluteBridge, value: 12, restSec: 20),
-            Block(exercise: plank, value: 20, restSec: 20),
-            Block(exercise: childsPose, value: 30, restSec: 0),
-          ],
-        ),
-        const WorkoutDay(
-          id: 'bfb_d2', title: 'Day 2 · Core & Cardio', level: Level.beginner, bodyFocus: 'Core & cardio',
-          blocks: [
-            Block(exercise: marchInPlace, value: 30, restSec: 10),
-            Block(exercise: highKnees, value: 30, restSec: 15),
-            Block(exercise: crunches, value: 15, restSec: 20),
-            Block(exercise: mountainClimbers, value: 25, restSec: 20),
-            Block(exercise: sidePlankL, value: 20, restSec: 10),
-            Block(exercise: sidePlankR, value: 20, restSec: 15),
-            Block(exercise: hamstringStretch, value: 30, restSec: 0),
-          ],
-        ),
-        const WorkoutDay(
-          id: 'bfb_d3', title: 'Day 3 · Lower Body', level: Level.beginner, bodyFocus: 'Legs & glutes',
-          blocks: [
-            Block(exercise: marchInPlace, value: 30, restSec: 10),
-            Block(exercise: squats, value: 15, restSec: 20),
-            Block(exercise: lunges, value: 12, restSec: 20),
-            Block(exercise: gluteBridge, value: 15, restSec: 20),
-            Block(exercise: jumpingJacks, value: 30, restSec: 15),
-            Block(exercise: plank, value: 25, restSec: 20),
-            Block(exercise: childsPose, value: 30, restSec: 0),
-          ],
-        ),
-      ],
-    ),
-    Plan(
-      id: 'quick7',
-      title: 'Quick 7-Minute',
-      subtitle: '1 day · fast burn',
-      days: [
-        const WorkoutDay(
-          id: 'q7_d1', title: '7-Minute Express', level: Level.intermediate, bodyFocus: 'Full body',
-          blocks: [
-            Block(exercise: jumpingJacks, value: 40, restSec: 10),
-            Block(exercise: squats, value: 15, restSec: 10),
-            Block(exercise: pushUps, value: 10, restSec: 10),
-            Block(exercise: crunches, value: 15, restSec: 10),
-            Block(exercise: mountainClimbers, value: 30, restSec: 10),
-            Block(exercise: lunges, value: 12, restSec: 10),
-            Block(exercise: plank, value: 30, restSec: 0),
-          ],
-        ),
-      ],
-    ),
+  // ---- Catalog: body parts, each with Beginner/Intermediate/Advance ----
+  static const bodyParts = ['Full Body', 'Core & Abs', 'Legs & Glutes', 'Chest & Arms', 'Cardio'];
+
+  static final List<WorkoutDay> catalog = [
+    ..._tiers('Full Body', marchInPlace, [jumpingJacks, squats, pushUps, gluteBridge, plank, mountainClimbers], childsPose),
+    ..._tiers('Core & Abs', highKnees, [crunches, plank, mountainClimbers, sidePlankL, sidePlankR], hamstringStretch),
+    ..._tiers('Legs & Glutes', marchInPlace, [squats, lunges, gluteBridge, jumpingJacks], childsPose),
+    ..._tiers('Chest & Arms', jumpingJacks, [kneePushUps, pushUps, plank, mountainClimbers], childsPose),
+    ..._tiers('Cardio', marchInPlace, [jumpingJacks, highKnees, mountainClimbers, squats], hamstringStretch),
   ];
+
+  static List<WorkoutDay> workoutsFor(String bodyPart) =>
+      catalog.where((w) => w.bodyPart == bodyPart).toList();
+
+  // Build the three difficulty tiers for a body part from a shared move set.
+  static List<WorkoutDay> _tiers(String part, Exercise warmup, List<Exercise> moves, Exercise cooldown) =>
+      [Level.beginner, Level.intermediate, Level.advanced]
+          .map((lvl) => _build(part, lvl, warmup, moves, cooldown))
+          .toList();
+
+  static WorkoutDay _build(String part, Level lvl, Exercise warmup, List<Exercise> moves, Exercise cooldown) {
+    final reps = switch (lvl) { Level.beginner => 10, Level.intermediate => 14, Level.advanced => 18 };
+    final time = switch (lvl) { Level.beginner => 20, Level.intermediate => 30, Level.advanced => 40 };
+    final rest = switch (lvl) { Level.beginner => 20, Level.intermediate => 15, Level.advanced => 10 };
+    final blocks = <Block>[
+      Block(exercise: warmup, value: 30, restSec: rest),
+      for (final e in moves)
+        Block(exercise: e, value: e.measure == MeasureType.time ? time : reps, restSec: rest),
+      Block(exercise: cooldown, value: 30, restSec: 0),
+    ];
+    final slug = part.toLowerCase().replaceAll(RegExp(r'[^a-z]+'), '_');
+    return WorkoutDay(
+      id: '${slug}_${lvl.name}',
+      title: '$part ${lvl.label}',
+      level: lvl,
+      bodyPart: part,
+      blocks: blocks,
+    );
+  }
 }

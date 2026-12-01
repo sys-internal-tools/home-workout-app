@@ -5,7 +5,6 @@ import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 import 'package:wakelock_plus/wakelock_plus.dart';
 
-import '../models/plan.dart';
 import '../models/progress_entry.dart';
 import '../models/workout_day.dart';
 import '../state/app_state.dart';
@@ -26,10 +25,9 @@ class _Seg {
 }
 
 class ExercisePlayerScreen extends StatefulWidget {
-  const ExercisePlayerScreen({super.key, required this.plan, required this.day});
+  const ExercisePlayerScreen({super.key, required this.workout});
 
-  final Plan plan;
-  final WorkoutDay day;
+  final WorkoutDay workout;
 
   @override
   State<ExercisePlayerScreen> createState() => _ExercisePlayerScreenState();
@@ -47,7 +45,7 @@ class _ExercisePlayerScreenState extends State<ExercisePlayerScreen> {
   int _completed = 0;
   late final DateTime _start;
 
-  int get _exerciseCount => widget.day.blocks.length;
+  int get _exerciseCount => widget.workout.blocks.length;
 
   @override
   void initState() {
@@ -59,7 +57,7 @@ class _ExercisePlayerScreenState extends State<ExercisePlayerScreen> {
   }
 
   List<_Seg> _buildSegments() {
-    final blocks = widget.day.blocks;
+    final blocks = widget.workout.blocks;
     final segs = <_Seg>[
       _Seg(_Kind.getReady, blocks.first, 0, _getReadySecs),
     ];
@@ -130,9 +128,9 @@ class _ExercisePlayerScreenState extends State<ExercisePlayerScreen> {
     final duration = DateTime.now().difference(_start).inSeconds;
     final entry = ProgressEntry(
       dateIso: DateTime.now().toIso8601String(),
-      planId: widget.plan.id,
-      dayId: widget.day.id,
-      dayTitle: widget.day.title,
+      planId: widget.workout.bodyPart,
+      dayId: widget.workout.id,
+      dayTitle: widget.workout.title,
       durationSec: duration,
       exercisesCompleted: _completed,
     );

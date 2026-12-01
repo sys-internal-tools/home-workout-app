@@ -1,8 +1,8 @@
 import 'package:flutter/foundation.dart';
 import '../models/fitness_profile.dart';
-import '../models/plan.dart';
 import '../models/progress_entry.dart';
 import '../models/user_account.dart';
+import '../models/workout_day.dart';
 import '../data/seed_data.dart';
 import '../services/auth_repository.dart';
 import '../services/progress_repository.dart';
@@ -14,7 +14,8 @@ class AppState extends ChangeNotifier {
   final ProgressRepository _repo;
   final AuthRepository _auth;
 
-  final List<Plan> plans = SeedData.plans;
+  final List<WorkoutDay> catalog = SeedData.catalog;
+  final List<String> bodyParts = SeedData.bodyParts;
   List<ProgressEntry> history = [];
   bool onboarded = false;
   bool soundOn = true;
@@ -123,4 +124,29 @@ class AppState extends ChangeNotifier {
   int get totalWorkouts => history.length;
   int get totalMinutes =>
       (history.fold<int>(0, (sum, e) => sum + e.durationSec) / 60).round();
+
+  // ---- Weekly goal ----
+  int get weeklyTarget => (profile?.workoutDays.length ?? 3).clamp(1, 7);
+
+  /// Monday→Sunday of the current week.
+  List<DateTime> get currentWeek {
+    final now = DateTime.now();
+    final today = DateTime(now.year, now.month, now.day);
+    final monday = today.subtract(Duration(days: today.weekday - 1));
+    return List.generate(7, (i) => monday.add(Duration(days: i)));
+  }
+
+  /// yyyy-mm-dd strings of days this week that have a completed workout.
+  Set<String> get completedDatesThisWeek {
+    final week = currentWeek.map((d) => _ymd(d)).toSet();
+    return history
+        .map((e) => e.dateIso.split('T').first)
+        .where(week.contains)
+        .toSet();
+  }
+
+  int get completedThisWeek => completedDatesThisWeek.length;
+
+  String _ymd(DateTime d) =>
+      '${d.year.toString().padLeft(4, '0')}-${d.month.toString().padLeft(2, '0')}-${d.day.toString().padLeft(2, '0')}';
 }
