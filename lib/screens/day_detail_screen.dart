@@ -1,26 +1,33 @@
 import 'package:flutter/material.dart';
 
-import '../models/plan.dart';
 import '../models/workout_day.dart';
 import 'exercise_player_screen.dart';
 
 class DayDetailScreen extends StatelessWidget {
-  const DayDetailScreen({super.key, required this.plan, required this.day});
+  const DayDetailScreen({super.key, required this.workout});
 
-  final Plan plan;
-  final WorkoutDay day;
+  final WorkoutDay workout;
 
   @override
   Widget build(BuildContext context) {
+    final text = Theme.of(context).textTheme;
     return Scaffold(
-      appBar: AppBar(title: Text(day.title)),
+      appBar: AppBar(title: Text(workout.title)),
       body: ListView(
         padding: const EdgeInsets.all(16),
         children: [
-          Text(day.bodyFocus, style: Theme.of(context).textTheme.titleMedium),
-          Text('~${day.estimatedMinutes} min · ${day.blocks.length} exercises'),
+          Row(
+            children: [
+              Chip(label: Text(workout.bodyPart)),
+              const SizedBox(width: 8),
+              Chip(label: Text(workout.level.label)),
+            ],
+          ),
+          const SizedBox(height: 8),
+          Text('~${workout.estimatedMinutes} min · ${workout.blocks.length} exercises',
+              style: text.titleMedium),
           const Divider(height: 24),
-          for (final b in day.blocks)
+          for (final b in workout.blocks)
             ListTile(
               dense: true,
               leading: CircleAvatar(child: Text(b.exercise.name.substring(0, 1))),
@@ -41,9 +48,7 @@ class DayDetailScreen extends StatelessWidget {
             ),
             onPressed: () => Navigator.push(
               context,
-              MaterialPageRoute(
-                builder: (_) => ExercisePlayerScreen(plan: plan, day: day),
-              ),
+              MaterialPageRoute(builder: (_) => ExercisePlayerScreen(workout: workout)),
             ),
           ),
         ),

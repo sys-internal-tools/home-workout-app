@@ -5,9 +5,9 @@ import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 import 'package:wakelock_plus/wakelock_plus.dart';
 
-import '../models/plan.dart';
 import '../models/progress_entry.dart';
 import '../models/workout_day.dart';
+import '../services/tts_service.dart';
 import '../state/app_state.dart';
 import '../widgets/circular_countdown.dart';
 import '../widgets/exercise_image.dart';
@@ -26,10 +26,9 @@ class _Seg {
 }
 
 class ExercisePlayerScreen extends StatefulWidget {
-  const ExercisePlayerScreen({super.key, required this.plan, required this.day});
+  const ExercisePlayerScreen({super.key, required this.workout});
 
-  final Plan plan;
-  final WorkoutDay day;
+  final WorkoutDay workout;
 
   @override
   State<ExercisePlayerScreen> createState() => _ExercisePlayerScreenState();
@@ -46,8 +45,9 @@ class _ExercisePlayerScreenState extends State<ExercisePlayerScreen> {
   bool _paused = false;
   int _completed = 0;
   late final DateTime _start;
+  final TtsService _tts = TtsService();
 
-  int get _exerciseCount => widget.day.blocks.length;
+  int get _exerciseCount => widget.workout.blocks.length;
 
   @override
   void initState() {
@@ -55,11 +55,30 @@ class _ExercisePlayerScreenState extends State<ExercisePlayerScreen> {
     _start = DateTime.now();
     _segs = _buildSegments();
     WakelockPlus.enable();
+    _tts.init();
     _startSeg();
   }
 
+  void _say(String text) {
+    if (!mounted) return;
+    if (context.read<AppState>().soundOn) _tts.say(text);
+  }
+
+  void _announce(_Seg s) {
+    switch (s.kind) {
+      case _Kind.getReady:
+        _say('Get ready. ${s.block.exercise.name}');
+      case _Kind.work:
+        _say(s.block.isTimed
+            ? '${s.block.exercise.name}. ${s.block.value} seconds'
+            : '${s.block.exercise.name}. ${s.block.value} reps');
+      case _Kind.rest:
+        _say('Rest. Next up, ${s.block.exercise.name}');
+    }
+  }
+
   List<_Seg> _buildSegments() {
-    final blocks = widget.day.blocks;
+    final blocks = widget.workout.blocks;
     final segs = <_Seg>[
       _Seg(_Kind.getReady, blocks.first, 0, _getReadySecs),
     ];
@@ -79,10 +98,12 @@ class _ExercisePlayerScreenState extends State<ExercisePlayerScreen> {
     _total = s.seconds > 0 ? s.seconds : 1;
     _remaining = s.seconds;
     setState(() {});
+    _announce(s);
     final isManualReps = s.kind == _Kind.work && !s.block.isTimed;
     if (s.seconds > 0 && !isManualReps) {
       _timer = Timer.periodic(const Duration(seconds: 1), (t) {
         if (_paused) return;
+        if (_remaining >= 1 && _remaining <= 3) _say('$_remaining');
         if (_remaining <= 1) {
           t.cancel();
           _onSegDone();
@@ -130,13 +151,16 @@ class _ExercisePlayerScreenState extends State<ExercisePlayerScreen> {
     final duration = DateTime.now().difference(_start).inSeconds;
     final entry = ProgressEntry(
       dateIso: DateTime.now().toIso8601String(),
-      planId: widget.plan.id,
-      dayId: widget.day.id,
-      dayTitle: widget.day.title,
+      planId: widget.workout.bodyPart,
+      dayId: widget.workout.id,
+      dayTitle: widget.workout.title,
       durationSec: duration,
       exercisesCompleted: _completed,
     );
     await context.read<AppState>().recordCompletion(entry);
+    if (!mounted) return;
+    _say('Workout complete. Great job!');
+    await Future<void>.delayed(const Duration(milliseconds: 1100));
     if (!mounted) return;
     Navigator.pushReplacement(
       context,
@@ -174,6 +198,7 @@ class _ExercisePlayerScreenState extends State<ExercisePlayerScreen> {
   @override
   void dispose() {
     _timer?.cancel();
+    _tts.dispose();
     WakelockPlus.disable();
     super.dispose();
   }

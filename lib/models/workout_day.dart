@@ -14,19 +14,35 @@ class Block {
 
 enum Level { beginner, intermediate, advanced }
 
-/// A single day's workout: an ordered list of blocks.
+extension LevelInfo on Level {
+  String get label => switch (this) {
+        Level.beginner => 'Beginner',
+        Level.intermediate => 'Intermediate',
+        Level.advanced => 'Advance',
+      };
+
+  /// 1–3, used for the difficulty "bolts" indicator.
+  int get intensity => switch (this) {
+        Level.beginner => 1,
+        Level.intermediate => 2,
+        Level.advanced => 3,
+      };
+}
+
+/// A single workout session: an ordered list of blocks, tagged with a body part
+/// and difficulty so the home screen can group them.
 class WorkoutDay {
   final String id;
   final String title;
   final Level level;
-  final String bodyFocus;
+  final String bodyPart;
   final List<Block> blocks;
 
   const WorkoutDay({
     required this.id,
     required this.title,
     required this.level,
-    required this.bodyFocus,
+    required this.bodyPart,
     required this.blocks,
   });
 

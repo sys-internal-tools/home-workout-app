@@ -3,17 +3,18 @@ import 'package:home_workout_app/data/seed_data.dart';
 import 'package:home_workout_app/models/exercise.dart';
 
 void main() {
-  test('seed data is well-formed', () {
-    expect(SeedData.plans, isNotEmpty);
-    for (final plan in SeedData.plans) {
-      expect(plan.days, isNotEmpty, reason: 'plan ${plan.id} has no days');
-      for (final day in plan.days) {
-        expect(day.blocks, isNotEmpty, reason: 'day ${day.id} has no blocks');
-        expect(day.estimatedMinutes, greaterThan(0));
-        for (final b in day.blocks) {
-          expect(b.value, greaterThan(0));
-          expect(b.restSec, greaterThanOrEqualTo(0));
-        }
+  test('catalog is well-formed', () {
+    expect(SeedData.catalog, isNotEmpty);
+    expect(SeedData.bodyParts, isNotEmpty);
+    for (final part in SeedData.bodyParts) {
+      expect(SeedData.workoutsFor(part), isNotEmpty, reason: 'no workouts for $part');
+    }
+    for (final w in SeedData.catalog) {
+      expect(w.blocks, isNotEmpty, reason: '${w.id} has no blocks');
+      expect(w.estimatedMinutes, greaterThan(0));
+      for (final b in w.blocks) {
+        expect(b.value, greaterThan(0));
+        expect(b.restSec, greaterThanOrEqualTo(0));
       }
     }
   });
